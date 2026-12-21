@@ -1,0 +1,6 @@
+dist
+test-results
+node_modules
+src/lib/schema.ts
+openapi.json
+package-lock.json
