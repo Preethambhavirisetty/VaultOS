@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --page: #fff;
+  --surface: #f3f4fb;
+  --field: #ffffffd9;
+  --line: #d8dce8;
+  --ink: #202338;
+  --muted: #525e73;
+  --violet: #5446aa;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--page);
+}
+* { box-sizing: border-box; }
+main { min-height: 100svh; }
+h1 { font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.12; letter-spacing: -.055em; font-weight: 680; }
+p, small { color: var(--muted); }
+p[role="alert"] { color: #a32536; margin: .85rem 0; }
+label { font-size: .875rem; font-weight: 550; }
+input, button { display: block; width: 100%; border-radius: .8rem; padding: .85rem 1rem; font: inherit; }
+input { margin-top: .45rem; border: 1px solid var(--line); color: var(--ink); background: var(--field); }
+button { background: #5b4cc2; color: #fff; font-weight: 650; cursor: pointer; }
+button:hover { filter: brightness(1.1); }
+button:disabled { opacity: .65; cursor: wait; }
+:focus-visible { outline: 3px solid #685ac2; outline-offset: 4px; }
+main.auth, main.desk {
+  background: radial-gradient(ellipse at 7% 8%, #ece9ffbf, transparent 38%),
+              radial-gradient(ellipse at 91% 48%, #dcf3f080, transparent 40%), white;
+}
+.auth header { padding: 24px clamp(20px,5vw,80px); border-bottom: 1px solid #dedee9; }
+.brand { display: inline-flex; align-items: center; gap: 12px; font-size: 23px; font-weight: 720; letter-spacing: -.055em; }
+.brand i { display: grid; place-items: center; width: 36px; height: 39px; background: linear-gradient(145deg,#aca5ff,#6857ef); border-radius: 12px 6px; color: #fff; font: italic 800 24px system-ui; }
+.panel { border-radius: 24px; padding: clamp(25px,5vw,44px); }
+.glassCard {
+  --glass: #ffffffac;
+  background: linear-gradient(135deg, #ffffffef, var(--glass));
+  border: 1px solid #d5dbe6c9;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  box-shadow: inset 0 1px 0 white, 0 6px 18px -9px #383a662e;
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .glassCard:hover {
+    transform: translateY(-3px);
+    border-color: #bcb9de;
+    box-shadow: inset 0 1px 0 white, 0 17px 34px -13px #383a6647;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glassCard, .glassCard:hover { transition: none; transform: none; }
+}
+.panel h1 { font-size: clamp(2rem,5vw,2.5rem); }
+.panel h1 + p { margin-top: .75rem; }
+.authSwitch { margin-top: 14px; background: transparent; color: var(--violet); font-size: .88rem; }
+
+[cmdk-overlay]{position:fixed;inset:0;background:#17152d55;z-index:10}
+[cmdk-dialog]{position:fixed;top:15%;left:50%;transform:translateX(-50%);width:min(90vw,460px);padding:18px;background:white;border-radius:16px;z-index:11}
+[cmdk-item]{padding:10px;cursor:pointer}[cmdk-item][data-selected=true],.chartTip{background:#efedfc;border-radius:8px}.chartTip{padding:8px}
+.mast>button{width:auto;margin-left:auto}
+@theme inline {
+  --color-primary: #5b4cc2;
+  --color-primary-foreground: #ffffff;
+  --color-ring: #685ac2;
+}

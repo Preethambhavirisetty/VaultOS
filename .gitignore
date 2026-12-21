@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+node_modules/
+dist/
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+test-results/
+playwright-report/
+
+.venv312/

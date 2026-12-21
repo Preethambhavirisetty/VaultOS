@@ -1,0 +1,34 @@
+x-backend: &backend
+  build: {context: ., dockerfile: backend/Dockerfile}
+  environment:
+    DATABASE_URL: postgresql://vaulyos:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres/vaulyos
+    REDIS_URL: redis://redis:6379
+    JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+    BANK_TOKEN_KEY: ${BANK_TOKEN_KEY:?set BANK_TOKEN_KEY}
+    PLAID_ENV: ${PLAID_ENV:-sandbox}
+    PLAID_CLIENT_ID: ${PLAID_CLIENT_ID:-}
+    PLAID_SECRET: ${PLAID_SECRET:-}
+    APP_ORIGIN: ${APP_ORIGIN:-http://localhost:5173}
+services:
+  postgres:
+    image: postgres:16
+    environment: {POSTGRES_USER: vaulyos, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}", POSTGRES_DB: vaulyos}
+    volumes: [ledger:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL","pg_isready -U vaulyos"], interval: 3s, timeout: 3s, retries: 20}
+  redis:
+    image: redis:7-alpine
+  api:
+    <<: *backend
+    command: sh -c 'alembic -c backend/alembic.ini upgrade head && exec uvicorn backend.main:app --host 0.0.0.0'
+    depends_on: {postgres: {condition: service_healthy}}
+    healthcheck: {test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json')"], interval: 5s, timeout: 3s, retries: 20}
+  worker:
+    <<: *backend
+    command: arq backend.app.workers.jobs.WorkerSettings
+    depends_on: {api: {condition: service_healthy}, redis: {condition: service_started}}
+  web:
+    build: {context: ., dockerfile: frontend/Dockerfile}
+    ports: ["127.0.0.1:${WEB_PORT:-5173}:80"]
+    depends_on: {api: {condition: service_healthy}}
+volumes:
+  ledger:
