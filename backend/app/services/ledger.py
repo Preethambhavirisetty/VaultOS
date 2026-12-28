@@ -32,7 +32,7 @@ def import_id(account: str, reference: str) -> str:
 
 def monthly_payment_dates(dates: list[date]) -> set[date]:
     ordered = sorted(set(dates))
-    matches = set()
+    matches: set[date] = set()
     for first, second, third in zip(ordered, ordered[1:], ordered[2:]):
         if 26 <= (second - first).days <= 35 and 26 <= (third - second).days <= 35:
             matches.update((first, second, third))
