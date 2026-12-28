@@ -33,7 +33,7 @@ export default function Auth({ registering }: { registering: boolean }) {
   return (
     <main className="auth min-h-svh flex flex-col">
       <header className="brand">
-        <i>V</i> VaulyOS
+        <i>V</i> VaultOS
       </header>
       <section className="flex flex-1 items-center justify-center px-5 py-12">
         <GlassCard as="div" className="panel w-full max-w-md">
@@ -78,7 +78,7 @@ export default function Auth({ registering }: { registering: boolean }) {
             >
               {registering
                 ? "Already registered? Sign in"
-                : "New to VaulyOS? Create an account"}
+                : "New to VaultOS? Create an account"}
             </Link>
           </Button>
         </GlassCard>
