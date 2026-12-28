@@ -3,6 +3,17 @@
     "schemas": {
       "Account": {
         "properties": {
+          "account_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Key"
+          },
           "available": {
             "anyOf": [
               {
@@ -385,6 +396,17 @@
             ],
             "title": "Account"
           },
+          "account_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Key"
+          },
           "amount": {
             "title": "Amount",
             "type": "integer"
@@ -490,11 +512,18 @@
           {
             "in": "query",
             "name": "month",
-            "required": true,
+            "required": false,
             "schema": {
-              "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])$",
-              "title": "Month",
-              "type": "string"
+              "anyOf": [
+                {
+                  "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
             }
           },
           {

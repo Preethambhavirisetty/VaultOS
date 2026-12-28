@@ -46,7 +46,7 @@ export function ImportStatement({ onSaved }: { onSaved: () => void }) {
         </label>
         <small>
           CSV columns: id, date, name, amount. Use positive deposits and
-          negative purchases.
+          negative purchases. Import older statements here to extend your transaction history.
         </small>
         <button disabled={task.isPending}>Import</button>
         {task.error && <p role="alert">{task.error.message}</p>}

@@ -30,7 +30,10 @@ test("private account imports a statement and finds the deposit", async ({
     });
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await expect(page.getByText("Statement imported.")).toBeVisible();
-  await page.getByLabel("Statement month").fill("2026-05");
+  await page.getByLabel("Window").selectOption("range");
+  await page.getByLabel("Start date").fill("2026-04-30");
+  await page.getByLabel("End date").fill("2026-05-01");
+  await expect(page.locator("#activity")).not.toContainText("Costco");
   await expect(page.locator("#activity")).toContainText("Payroll");
   await expect(page.locator("#activity")).toContainText("$123.45");
   await page.getByRole("button", { name: "Sign out" }).click();

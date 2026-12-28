@@ -40,6 +40,7 @@ async def link(profile=Depends(current_profile)):
         user={"client_user_id": profile["name"]},
         client_name="VaulyOS",
         products=["transactions"],
+        transactions={"days_requested": 730},
         country_codes=["US"],
         language="en",
     )
@@ -113,7 +114,7 @@ async def save_manual(data: ManualAccount, profile=Depends(current_profile)):
 
 @router.get("", response_model=Overview)
 async def overview(
-    profile=Depends(current_profile), month: str = Query(pattern=r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$")
+    profile=Depends(current_profile), month: str | None = Query(default=None, pattern=r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$")
 ):
     async with engine.begin() as db:
         owner = (profile["name"],)
@@ -130,7 +131,7 @@ async def overview(
         accounts = (
             (
                 await db.exec_driver_sql(
-                    """SELECT a.name,a.balance,a.currency,a.subtype,a.available,a.credit_limit FROM bank_accounts a
+                    """SELECT json_build_array(a.item,a.id)::text AS account_key,a.name,a.balance,a.currency,a.subtype,a.available,a.credit_limit FROM bank_accounts a
             JOIN bank_items i ON i.id=a.item WHERE i.profile=%s ORDER BY a.name,a.id""",
                     owner,
                 )
@@ -149,15 +150,17 @@ async def overview(
             .mappings()
             .all()
         )
+        month_start = f"{month}-01" if month else None
         activity = (
             (
                 await db.exec_driver_sql(
-                    """SELECT t.name,t.posted,t.amount,t.currency,t.pending,t.recurring,t.category,a.name AS account
+                    """SELECT t.name,t.posted,t.amount,t.currency,t.pending,t.recurring,t.category,a.name AS account,
+                   json_build_array(t.item,t.account)::text AS account_key
             FROM bank_transactions t JOIN bank_items i ON i.id=t.item
             LEFT JOIN bank_accounts a ON (a.item,a.id)=(t.item,t.account)
-            WHERE i.profile=%s AND t.posted >= %s::date AND t.posted < %s::date + interval '1 month'
+            WHERE i.profile=%s AND (%s::date IS NULL OR (t.posted >= %s::date AND t.posted < %s::date + interval '1 month'))
               AND NOT t.pending AND t.currency='USD' ORDER BY t.posted DESC,t.id""",
-                    (profile["name"], month + "-01", month + "-01"),
+                    (*owner, month_start, month_start, month_start),
                 )
             )
             .mappings()

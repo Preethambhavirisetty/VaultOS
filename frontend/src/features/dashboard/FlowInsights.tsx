@@ -80,7 +80,6 @@ function ExpenseDonut({
 }
 
 export default function FlowInsights({
-  month,
   direction,
   onDirectionChange,
   hasData,
@@ -91,13 +90,12 @@ export default function FlowInsights({
   categories,
   merchants,
 }: {
-  month: string;
   direction: "Income" | "Expenses";
   onDirectionChange: (next: "Income" | "Expenses") => void;
   hasData: boolean;
   incoming: number;
   outgoing: number;
-  dailyData: Array<{ day: number; value: number }>;
+  dailyData: Array<{ day: string; value: number }>;
   weeklyBuckets: WeeklyBucket[];
   categories: CategorySummary[];
   merchants: MerchantSummary[];
@@ -122,7 +120,7 @@ export default function FlowInsights({
         <div className="cardTitle">
           <div>
             <h2>Cash flow analytics</h2>
-            <small>Daily posted {direction.toLowerCase()} ({month})</small>
+            <small>Daily posted {direction.toLowerCase()}</small>
           </div>
           <div className="toggle">
             {(["Income", "Expenses"] as const).map((d) => (
@@ -143,7 +141,7 @@ export default function FlowInsights({
             : "—"}
         </strong>
         <motion.div
-          key={direction + month}
+          key={direction}
           initial={{ clipPath: "inset(0 100% 0 0)" }}
           animate={{ clipPath: "inset(0 0% 0 0)" }}
         >
@@ -184,7 +182,7 @@ export default function FlowInsights({
                   style={{ height: `${Math.max(3, (46 * bucket.outflow) / peakWeek)}px` }}
                 />
               </div>
-              <small>Days {bucket.label}</small>
+              <small>Week of {bucket.label}</small>
             </div>
           ))}
         </div>

@@ -9,7 +9,6 @@ const DIRECTIONS: ReadonlyArray<readonly [DirectionFilter, string]> = [
 ];
 
 export default function PeriodFilter({
-  month,
   period,
   direction,
   selectedAccount,
@@ -18,7 +17,6 @@ export default function PeriodFilter({
   onDirectionChange,
   onReset,
 }: {
-  month: string;
   period: PeriodState;
   direction: DirectionFilter;
   selectedAccount: string | null;
@@ -28,17 +26,13 @@ export default function PeriodFilter({
   onReset: () => void;
 }) {
   function handleModeChange(mode: PeriodMode) {
-    const defaultDate = month ? `${month}-01` : calendarDate(new Date());
-    if (mode === "all") {
-      onPeriodChange({ mode, value: "", end: "" });
-    } else if (mode === "range") {
-      onPeriodChange({ mode, value: defaultDate, end: "" });
-    } else {
-      onPeriodChange({ mode, value: defaultDate, end: "" });
-    }
+    const value = mode === "week" || mode === "date" ? calendarDate(new Date()) : "";
+    onPeriodChange({ mode, value: mode === "month" ? calendarDate(new Date()).slice(0, 7) : value, end: "" });
+
   }
 
-  const dateLabel: Record<Exclude<PeriodMode, "all">, string> = {
+  const dateLabel: Record<Exclude<PeriodMode, "all" | "sixYears">, string> = {
+    month: "Month",
     week: "Week of (Mon–Sun)",
     date: "Specific date",
     range: "Start date",
@@ -53,18 +47,20 @@ export default function PeriodFilter({
             value={period.mode}
             onChange={(e) => handleModeChange(e.target.value as PeriodMode)}
           >
-            <option value="all">Full month</option>
+            <option value="month">Monthly</option>
+            <option value="all">All dates</option>
+            <option value="sixYears">Last 6 years</option>
             <option value="week">Week</option>
             <option value="date">Specific date</option>
             <option value="range">Custom range</option>
           </select>
         </label>
 
-        {period.mode !== "all" && (
+        {period.mode !== "all" && period.mode !== "sixYears" && (
           <label className="filterField">
             <span>{dateLabel[period.mode]}</span>
             <input
-              type="date"
+              type={period.mode === "month" ? "month" : "date"}
               value={period.value}
               max={period.mode === "range" && period.end ? period.end : undefined}
               onChange={(e) =>
@@ -89,6 +85,9 @@ export default function PeriodFilter({
         )}
       </div>
 
+      {period.mode === "range" && period.end && period.end < period.value && (
+        <p role="alert">End date must be on or after the start date.</p>
+      )}
       <div className="filterActions">
         <div className="toggle" role="group" aria-label="Transaction type filter">
           {DIRECTIONS.map(([key, label]) => (

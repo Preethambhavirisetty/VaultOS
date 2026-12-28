@@ -9,21 +9,19 @@ export default function CategoryBreakdown({
   categories: CategorySummary[];
   hasData: boolean;
 }) {
-  const visible = categories.slice(0, 8);
+  const visible = categories.filter(cat => cat.spent > 0);
 
   return (
-    <GlassCard className="categoryCard">
+    <GlassCard id="spending" className="categoryCard">
       <div className="cardTitle">
-        <h2>Category breakdown</h2>
+        <h2>Where your money went</h2>
         <small>
-          {categories.length > 0
-            ? `${categories.length} active categor${categories.length === 1 ? "y" : "ies"}`
-            : "Excludes internal transfers"}
+          By spending category
         </small>
       </div>
 
       {!hasData || visible.length === 0 ? (
-        <p className="emptyNote">No categorized activity in this window.</p>
+        <p className="emptyNote">No spending in this window.</p>
       ) : (
         <div className="categoryGrid">
           {visible.map((cat) => (
@@ -37,9 +35,7 @@ export default function CategoryBreakdown({
               </div>
               <div className="bucketAmounts">
                 {cat.spent > 0 && <b>{money(cat.spent)}</b>}
-                {cat.income > 0 && (
-                  <small className="inflowText">+{money(cat.income)}</small>
-                )}
+
               </div>
               <div className="track">
                 <i style={{ width: `${Math.min(100, cat.share)}%` }} />

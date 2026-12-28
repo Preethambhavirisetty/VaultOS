@@ -10,6 +10,21 @@ function formatAccountType(subtype: string | null | undefined): string {
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+function CardFace({ name, detail, balance }: {
+  name: string;
+  detail: string;
+  balance: string;
+}) {
+  return (
+    <>
+      <span className="walletDetail">{detail}</span>
+      <span className="walletChip" aria-hidden="true" />
+      <span className="walletName">{name}</span>
+      <span className="walletBalance"><span>Balance</span>{balance}</span>
+    </>
+  );
+}
+
 export default function AccountDeck({
   accounts,
   manual,
@@ -42,10 +57,9 @@ export default function AccountDeck({
             {totalCount} {totalCount === 1 ? "account" : "accounts"} tracked
           </small>
         </div>
-        <strong className="hubCount">{totalCount}</strong>
       </div>
 
-      {accounts.length > 0 && (
+      {totalCount > 0 && (
         <div className="accountDeck" role="group" aria-label="Filter by account">
           <button
             type="button"
@@ -56,7 +70,8 @@ export default function AccountDeck({
             All accounts
           </button>
           {accounts.map((account, idx) => {
-            const active = selectedAccount === account.name;
+            const key = account.account_key ?? account.name;
+            const active = selectedAccount === key;
             return (
               <button
                 key={`${account.name}-${idx}`}
@@ -64,21 +79,11 @@ export default function AccountDeck({
                 className="accountSheet"
                 aria-pressed={active}
                 onClick={() =>
-                  onSelectAccount(active ? null : account.name)
+                  onSelectAccount(active ? null : key)
                 }
               >
-                <span className="sheetRow">
-                  <span className="sheetName">{account.name}</span>
-                  <span className="sheetBalance">
-                    {account.balance != null ? money(account.balance) : "—"}
-                  </span>
-                </span>
-                <span className="sheetMeta">
-                  {formatAccountType(account.subtype)}
-                  {account.available != null
-                    ? ` · Avail ${money(account.available)}`
-                    : ""}
-                </span>
+                <CardFace name={account.name} detail={formatAccountType(account.subtype)}
+                  balance={account.balance != null ? money(account.balance) : "—"} />
               </button>
             );
           })}
@@ -89,15 +94,12 @@ export default function AccountDeck({
         <div className="manualList" aria-label="Manual accounts">
           <small className="manualHeading">Manual accounts</small>
           {manual.map((item, idx) => (
-            <div className="accountLine manualRow" key={`${item.nickname}-${idx}`}>
-              <span>
-                {item.nickname}
-                <small>
-                  {item.bank} · {item.kind}
-                </small>
-              </span>
-              <b>{money(item.balance)}</b>
-            </div>
+            <button type="button" className="accountSheet" key={`${item.nickname}-${idx}`}
+              aria-pressed={selectedAccount === JSON.stringify([item.bank, item.nickname, item.kind])}
+              onClick={() => onSelectAccount(JSON.stringify([item.bank, item.nickname, item.kind]))}>
+              <CardFace name={item.nickname} detail={`${item.bank} · ${item.kind}`}
+                balance={money(item.balance)} />
+            </button>
           ))}
         </div>
       )}

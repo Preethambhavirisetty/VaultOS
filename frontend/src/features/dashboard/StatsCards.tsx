@@ -17,21 +17,21 @@ export default function StatsCards({
     meta: string;
   }> = [
     {
-      label: "Money in",
-      value: stats.incoming,
+      label: "Salary received",
+      value: stats.payroll,
       icon: "↙",
       tone: "inflow",
       meta: hasData
-        ? `Payroll ${money(stats.payroll)}`
+        ? `Other inflows ${money(stats.incoming - stats.payroll)}`
         : "Sync or import to view",
     },
     {
-      label: "Money out",
+      label: "Total spending",
       value: stats.outgoing,
       icon: "↗",
       tone: "outflow",
       meta: hasData
-        ? `${stats.transactionCount} posted item${stats.transactionCount === 1 ? "" : "s"}`
+        ? "Excludes internal transfers"
         : "Excludes internal transfers",
     },
     {
@@ -43,15 +43,6 @@ export default function StatsCards({
         hasData && stats.savingsRate != null
           ? `${stats.savingsRate > 0 ? "+" : ""}${stats.savingsRate}% of inflow`
           : "Inflow minus outflow",
-    },
-    {
-      label: "Recurring outflows",
-      value: stats.recurringTotal,
-      icon: "◎",
-      tone: "neutral",
-      meta: hasData
-        ? `${stats.recurringCount} recurring charge${stats.recurringCount === 1 ? "" : "s"}`
-        : "Detected monthly patterns",
     },
   ];
 

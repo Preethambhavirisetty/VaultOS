@@ -6,7 +6,7 @@ export type Account = components["schemas"]["Account"];
 export type ManualAccount = components["schemas"]["Manual"];
 export type Connection = components["schemas"]["Connection"];
 
-export type PeriodMode = "all" | "week" | "date" | "range";
+export type PeriodMode = "month" | "all" | "week" | "date" | "range" | "sixYears";
 export type DirectionFilter = "all" | "inflow" | "outflow" | "recurring";
 
 export interface PeriodState {
@@ -50,7 +50,7 @@ export interface WeeklyBucket {
   net: number;
 }
 
-const TRANSFER_RE = /^(TRANSFER_|LOAN_PAYMENTS_CREDIT_CARD_PAYMENT)/;
+const TRANSFER_RE = /^(TRANSFER_INTERNAL|TRANSFER_(IN|OUT)_ACCOUNT_TRANSFER|LOAN_PAYMENTS_CREDIT_CARD_PAYMENT)$/;
 const PAYROLL_NAME_RE = /payroll|salary|paycheck|direct dep(?:osit)?/i;
 
 export function isInternalTransfer(
@@ -85,8 +85,16 @@ export function calendarDate(date: Date): string {
 export function filterByPeriod(
   rows: Transaction[],
   period: PeriodState,
+  today = new Date(),
 ): Transaction[] {
   const { mode, value, end } = period;
+  if (mode === "sixYears") {
+    const start = new Date(today.getFullYear() - 6, today.getMonth(), 1);
+    const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+    start.setDate(Math.min(today.getDate(), lastDay));
+    return filterByPeriod(rows, { mode: "range", value: calendarDate(start), end: calendarDate(today) });
+  }
+  if (mode === "month") return rows.filter(row => row.posted.startsWith((value || calendarDate(today).slice(0, 7)) + "-"));
   if (mode === "all") return rows;
   if (mode === "range" && !value && !end) return rows;
   if (mode !== "range" && !value) return rows;
@@ -122,12 +130,12 @@ export function filterTransactions(
 ): Transaction[] {
   let result = filterByPeriod(rows, options.period);
   if (options.account) {
-    result = result.filter((row) => row.account === options.account);
+    result = result.filter((row) => (row.account_key ?? row.account) === options.account);
   }
   if (options.direction === "inflow") {
-    result = result.filter((row) => row.amount < 0);
+    result = result.filter((row) => row.amount < 0 && !isInternalTransfer(row));
   } else if (options.direction === "outflow") {
-    result = result.filter((row) => row.amount > 0);
+    result = result.filter((row) => row.amount > 0 && !isInternalTransfer(row));
   } else if (options.direction === "recurring") {
     result = result.filter((row) => row.recurring);
   }
@@ -151,11 +159,11 @@ export function computeStats(rows: Transaction[]): DashboardStats {
   let recurringTotal = 0;
 
   for (const row of rows) {
-    if (row.recurring) {
-      recurringCount += 1;
-      if (row.amount > 0) recurringTotal += row.amount;
-    }
     if (isInternalTransfer(row)) continue;
+    if (row.recurring && row.amount > 0) {
+      recurringCount += 1;
+      recurringTotal += row.amount;
+    }
     if (row.amount < 0) {
       incoming -= row.amount;
       if (isPayrollDeposit(row)) payroll -= row.amount;
@@ -241,60 +249,29 @@ export function computeMerchantBreakdown(
 
 export function computeDailyFlow(
   rows: Transaction[],
-  month: string,
   direction: "Income" | "Expenses",
-): { day: number; value: number }[] {
-  const year = Number(month.slice(0, 4));
-  const mon = Number(month.slice(5, 7));
-  const days = year && mon ? new Date(year, mon, 0).getDate() : 31;
-  const daily = Array<number>(days).fill(0);
-
+): { day: string; value: number }[] {
+  const days = new Map<string, number>();
   for (const row of rows) {
     if (isInternalTransfer(row)) continue;
-    const amount = Number(row.amount);
-    const dayIndex = Number(row.posted.slice(-2)) - 1;
-    if (dayIndex < 0 || dayIndex >= days) continue;
-    if (
-      (direction === "Expenses" && amount > 0) ||
-      (direction === "Income" && amount < 0)
-    ) {
-      daily[dayIndex] += Math.abs(amount);
-    }
+    const amount = direction === "Income" ? -row.amount : row.amount;
+    days.set(row.posted, (days.get(row.posted) ?? 0) + Math.max(0, amount));
   }
-
-  return daily.map((value, i) => ({ day: i + 1, value }));
+  return [...days.keys()].sort().map(day => ({ day, value: days.get(day)! }));
 }
 
-export function computeWeeklyFlow(
-  rows: Transaction[],
-  month: string,
-): WeeklyBucket[] {
-  const year = Number(month.slice(0, 4));
-  const mon = Number(month.slice(5, 7));
-  const days = year && mon ? new Date(year, mon, 0).getDate() : 31;
-  const buckets: WeeklyBucket[] = [];
-
-  for (let start = 1; start <= days; start += 7) {
-    buckets.push({
-      label: `${start}–${Math.min(start + 6, days)}`,
-      inflow: 0,
-      outflow: 0,
-      net: 0,
-    });
-  }
-
+export function computeWeeklyFlow(rows: Transaction[]): WeeklyBucket[] {
+  const weeks = new Map<string, WeeklyBucket>();
   for (const row of rows) {
     if (isInternalTransfer(row)) continue;
-    const day = Number(row.posted.slice(8, 10));
-    if (!day || day < 1) continue;
-    const idx = Math.min(buckets.length - 1, Math.floor((day - 1) / 7));
-    if (row.amount < 0) {
-      buckets[idx].inflow -= row.amount;
-    } else {
-      buckets[idx].outflow += row.amount;
-    }
-    buckets[idx].net = buckets[idx].inflow - buckets[idx].outflow;
+    const monday = new Date(row.posted + "T00:00:00Z");
+    monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+    const label = monday.toISOString().slice(0, 10);
+    const bucket = weeks.get(label) ?? { label, inflow: 0, outflow: 0, net: 0 };
+    bucket.inflow += Math.max(0, -row.amount);
+    bucket.outflow += Math.max(0, row.amount);
+    bucket.net -= row.amount;
+    weeks.set(label, bucket);
   }
-
-  return buckets;
+  return [...weeks.values()].sort((a, b) => a.label.localeCompare(b.label));
 }

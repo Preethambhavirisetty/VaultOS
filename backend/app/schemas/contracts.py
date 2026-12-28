@@ -23,6 +23,7 @@ class Connection(BaseModel):
 
 
 class Account(BaseModel):
+    account_key: str | None = None
     name: str
     balance: int | None
     currency: str | None
@@ -32,6 +33,7 @@ class Account(BaseModel):
 
 
 class Transaction(BaseModel):
+    account_key: str | None = None
     name: str
     posted: date
     amount: int

@@ -14,7 +14,7 @@
 .mast a:hover,.toggle button[aria-pressed=true] {background:#5b4cc2;color:#fff}
 .mast label {color:var(--muted);font-size:11px}
 .mast input {padding:4px 8px;font-size:13px}
-.deskGrid {display:grid;grid-template-columns:minmax(0,2.35fr) minmax(280px,1fr);gap:18px;margin-top:20px}
+.deskGrid {display:grid;grid-template-columns:minmax(0,2fr) minmax(245px,1fr) minmax(210px,.8fr);gap:18px;margin-top:20px}
 .overviewHead {margin-bottom:14px;flex-wrap:wrap}
 .desk h1 {font-size:clamp(26px,3vw,38px);margin:0}
 .desk h2 {font-size:16px;letter-spacing:-.02em;font-weight:640}
@@ -46,9 +46,21 @@
 .accountDeck {display:flex;flex-direction:column;gap:8px}
 .deckPill {width:auto;align-self:flex-start;padding:5px 12px;border-radius:16px;font-size:12px;background:#ffffffb8;color:var(--ink);border:1px solid var(--line)}
 .deckPill[aria-pressed=true] {background:#5b4cc2;color:#fff;border-color:#5b4cc2}
-.accountSheet {width:100%;text-align:left;padding:10px 12px;border-radius:14px;background:#ffffffcf;color:var(--ink);border:1px solid #d7d4ee;display:flex;flex-direction:column;gap:4px;transition:border-color 150ms ease,background 150ms ease}
-.accountSheet[aria-pressed=true] {background:#5b4cc2;color:#fff;border-color:#5b4cc2}
-.accountSheet[aria-pressed=true] .sheetMeta {color:#e5e1ff}
+.bankHub .accountSheet {
+  display:flex; flex-direction:column; align-items:flex-start; gap:8px;
+  width:100%; min-width:0; min-height:148px; padding:18px; box-sizing:border-box;
+  text-align:left; color:white; border-radius:16px; border:1px solid #ffffff36;
+  background:radial-gradient(ellipse at 115% 0%,transparent 36%,#ffffff20 37%,transparent 38%,transparent 46%,#ffffff18 47%,transparent 48%),linear-gradient(120deg,#28293e,var(--card-tone,#545383));
+  box-shadow:0 4px 10px #27243c24;
+}
+.bankHub .accountSheet:nth-of-type(3n) {--card-tone:#26665e}
+.bankHub .accountSheet:nth-of-type(3n + 1) {--card-tone:#884c38}
+.bankHub .accountSheet[aria-pressed=true],.bankHub .accountSheet:focus-visible {outline:3px solid #6453b7;outline-offset:2px}
+.walletDetail,.walletBalance span {font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#efedf6}
+.walletChip {width:30px;height:22px;border-radius:5px;border:1px solid #d7bd84;background:linear-gradient(90deg,transparent 28%,#947849 30%,transparent 33%,transparent 68%,#947849 70%,transparent 73%),linear-gradient(0deg,#dcc394 45%,#947849 49%,#efdcaf 54%)}
+.walletName {font-size:18px;font-weight:650;line-height:1.2}
+.walletBalance {margin-top:auto;display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%;font-size:18px;font-variant-numeric:tabular-nums}
+
 .sheetRow {display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
 .sheetName {font-weight:640}
 .sheetBalance {font-variant-numeric:tabular-nums;font-weight:650}
@@ -134,15 +146,34 @@
   .flowStack {grid-template-columns:1fr}
 }
 @media (max-width: 1080px) {
-  .deskGrid {grid-template-columns:1fr}
+  .deskGrid {grid-template-columns:minmax(0,2fr) minmax(200px,.7fr)}
+  .bankColumn {grid-column:2;grid-row:1}
+  .rightStack {grid-column:1 / -1}
   .rightStack {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .rightStack #activity {grid-column:span 2}
 }
 @media (max-width: 760px) {
+  .deskGrid {grid-template-columns:minmax(0,1fr)}
+  .bankColumn {grid-column:auto;grid-row:2}
+  .rightStack {grid-column:auto}
   .desk {flex-direction:column;padding:12px}
   .dock {position:static;height:auto;flex-direction:row;justify-content:space-between;padding:8px 12px}
   .dock i {margin-bottom:0}
   .dock button {margin-top:0}
   .topCards,.categoryGrid,.rightStack {grid-template-columns:1fr}
   .rightStack #activity {grid-column:auto}
+}
+
+.deskGrid {grid-template-columns:minmax(0,1fr) minmax(235px,300px);align-items:start;gap:24px}
+#overview {min-width:0;display:grid;gap:16px}
+#overview .statGrid {grid-template-columns:repeat(3,minmax(0,1fr))}
+#overview .filterBar {margin:0}
+#overview .glassCard,.salaryDetails {background:#fff;border:1px solid #e0dfeb;box-shadow:0 2px 8px #27243c06}
+.salaryDetails {padding:14px 20px;border-radius:14px}
+.salaryDetails summary {cursor:pointer;font-weight:600}
+.desk .mast nav {flex-wrap:wrap}
+@media (max-width:760px) {
+  .deskGrid {display:flex;flex-direction:column}
+  #overview,.bankColumn {width:100%}
+  #overview .statGrid {grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
 }

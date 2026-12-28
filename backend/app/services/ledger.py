@@ -30,8 +30,10 @@ def import_id(account: str, reference: str) -> str:
     return hashlib.sha256(json.dumps([account, reference]).encode()).hexdigest()
 
 
-def monthly(dates: list[date]) -> bool:
+def monthly_payment_dates(dates: list[date]) -> set[date]:
     ordered = sorted(set(dates))
-    return len(ordered) >= 3 and all(
-        26 <= (b - a).days <= 35 for a, b in zip(ordered[-3:], ordered[-2:])
-    )
+    matches = set()
+    for first, second, third in zip(ordered, ordered[1:], ordered[2:]):
+        if 26 <= (second - first).days <= 35 and 26 <= (third - second).days <= 35:
+            matches.update((first, second, third))
+    return matches

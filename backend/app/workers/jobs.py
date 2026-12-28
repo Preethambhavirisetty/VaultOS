@@ -6,7 +6,7 @@ from arq.connections import RedisSettings
 
 from backend.app.api.banking import encryption_key
 from backend.app.models.database import engine, require_migration
-from backend.app.services.ledger import is_transfer, monthly
+from backend.app.services.ledger import is_transfer, monthly_payment_dates
 from backend.app.services.sync import import_item
 from backend.errors import classify
 
@@ -56,18 +56,18 @@ async def recurring(ctx):
     async with engine.begin() as db:
         rows = (
             await db.exec_driver_sql("""SELECT item,account,lower(name),amount,posted,category FROM bank_transactions
-            WHERE NOT pending AND amount>0 AND posted>=current_date-interval '120 days'""")
+            WHERE NOT pending AND amount>0""")
         ).all()
         groups = defaultdict(list)
         for item, account, name, amount, posted, category in rows:
             if not is_transfer(category, name):
                 groups[(item, account, name, amount)].append(posted)
         await db.exec_driver_sql("UPDATE bank_transactions SET recurring=false WHERE recurring")
-        keys = [k for k, dates in groups.items() if monthly(dates)]
+        keys = [(*key, day) for key, dates in groups.items() for day in monthly_payment_dates(dates)]
         if keys:
             await db.exec_driver_sql(
                 """UPDATE bank_transactions SET recurring=true WHERE NOT pending
-                AND (item,account,lower(name),amount)=(%s,%s,%s,%s)""",
+                AND (item,account,lower(name),amount,posted)=(%s,%s,%s,%s,%s)""",
                 keys,
             )
 

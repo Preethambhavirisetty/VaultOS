@@ -180,6 +180,8 @@ export interface components {
     schemas: {
         /** Account */
         Account: {
+            /** Account Key */
+            account_key?: string | null;
             /** Available */
             available: number | null;
             /** Balance */
@@ -301,6 +303,8 @@ export interface components {
         Transaction: {
             /** Account */
             account: string | null;
+            /** Account Key */
+            account_key?: string | null;
             /** Amount */
             amount: number;
             /** Category */
@@ -343,8 +347,8 @@ export type $defs = Record<string, never>;
 export interface operations {
     overview_api_banking_get: {
         parameters: {
-            query: {
-                month: string;
+            query?: {
+                month?: string | null;
             };
             header?: never;
             path?: never;

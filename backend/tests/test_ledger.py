@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from backend.app.services.ledger import import_id, is_transfer, minor, monthly
+from backend.app.services.ledger import import_id, is_transfer, minor, monthly_payment_dates
 from backend.app.services.statements import parse_statement
 
 
@@ -52,7 +52,7 @@ def test_cadence(intervals, expected):
     dates = [date(2026, 1, 1)]
     for interval in intervals:
         dates.append(dates[-1] + timedelta(days=interval))
-    assert monthly(dates[::-1]) == expected
+    assert bool(monthly_payment_dates(dates[::-1])) == expected
 
 
 def test_duplicate_rows_and_separate_accounts():
@@ -78,3 +78,8 @@ def test_duplicate_rows_and_separate_accounts():
 )
 def test_uncategorized_transfers(name, expected):
     assert is_transfer(None, name) == expected
+
+
+def test_recurring_history_keeps_completed_runs_only():
+    run = [date(2020, month, 1) for month in (1, 2, 3)]
+    assert monthly_payment_dates([*run, date(2026, 12, 1)]) == set(run)

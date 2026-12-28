@@ -6,6 +6,7 @@ import {
   computeStats,
   computeWeeklyFlow,
   filterTransactions,
+  filterByPeriod,
   formatCategoryLabel,
   type Transaction,
 } from "./analytics";
@@ -68,6 +69,29 @@ describe("dashboard analytics", () => {
     ).toHaveLength(1);
   });
 
+  it("scopes salary, spending and recurring bills to the selected account and calendar month", () => {
+    const rows = [...sampleRows, { ...sampleRows[2], posted: "2026-06-01" },
+      { ...sampleRows[0], recurring: true }];
+    const scoped = filterTransactions(rows, {
+      account: "Checking", period: { mode: "month", value: "2026-05", end: "" },
+      direction: "all", search: "",
+    });
+    expect(computeStats(scoped)).toMatchObject({
+      payroll: 500000, outgoing: 16119, recurringTotal: 1599, recurringCount: 1,
+    });
+  });
+
+  it("includes both six-year boundaries and isolates accounts with identical names", () => {
+    const rows = ["2020-12-27", "2020-12-28", "2026-12-28", "2026-12-29"].map(
+      (posted, index) => ({ ...sampleRows[1], posted, account_key: String(index) }),
+    );
+    const history = filterByPeriod(rows, { mode: "sixYears", value: "", end: "" }, new Date(2026, 11, 28));
+    expect(history).toEqual(rows.slice(1, 3));
+    expect(filterTransactions([...history, { ...sampleRows[3], account_key: "1" }], {
+      account: "1", period: { mode: "all", value: "", end: "" }, direction: "outflow", search: "",
+    })).toEqual([rows[1]]);
+  });
+
   it("aggregates category and merchant breakdowns without transfers", () => {
     const categories = computeCategoryBreakdown(sampleRows);
     expect(categories[0]).toMatchObject({
@@ -83,14 +107,18 @@ describe("dashboard analytics", () => {
   });
 
   it("builds daily and weekly cash-flow series accurately", () => {
-    const dailyExpenses = computeDailyFlow(sampleRows, "2026-05", "Expenses");
-    expect(dailyExpenses).toHaveLength(31);
-    expect(dailyExpenses[2]).toEqual({ day: 3, value: 14520 });
-    expect(dailyExpenses[11]).toEqual({ day: 12, value: 0 }); // transfer excluded
-
-    const weekly = computeWeeklyFlow(sampleRows, "2026-05");
-    expect(weekly[0]).toMatchObject({ label: "1–7", inflow: 250000, outflow: 16119 });
-    expect(weekly[2]).toMatchObject({ label: "15–21", inflow: 0, outflow: 6400 });
+    const rows = [...sampleRows, { ...sampleRows[1], posted: "2026-06-03", category: "TRANSFER_OUT_WITHDRAWAL" }];
+    const filtered = filterTransactions(rows, {
+      account: null, period: { mode: "range", value: "2026-05-03", end: "2026-06-03" },
+      direction: "all", search: "",
+    });
+    const daily = computeDailyFlow(filtered, "Expenses");
+    expect(daily).toContainEqual({ day: "2026-05-03", value: 14520 });
+    expect(daily).toContainEqual({ day: "2026-06-03", value: 14520 });
+    expect(computeStats(filtered).outgoing).toBe(37039);
+    const weekly = computeWeeklyFlow(filtered);
+    expect(weekly[0]).toMatchObject({ label: "2026-04-27", outflow: 14520 });
+    expect(weekly.at(-1)).toMatchObject({ label: "2026-06-01", outflow: 14520 });
   });
 
   it("formats category labels and resolves merchant aliases", () => {
