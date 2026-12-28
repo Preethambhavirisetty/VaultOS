@@ -49,7 +49,7 @@ function App() {
         <section className="panel glassCard">
           <h1>Workspace unavailable</h1>
           <p role="alert">
-            VaulyOS couldn’t check your session. Try connecting again.
+            VaultOS couldn’t check your session. Try connecting again.
           </p>
           <button
             disabled={session.isFetching}
